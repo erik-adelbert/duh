@@ -15,7 +15,7 @@ The toolkit is written in Go; audio playback and external tools have their own p
 
 ## Watch a demo on YouTube
 
-[![duh demo](https://img.youtube.com/vi/ifc32HdhSic/maxresdefault.jpg)](https://www.youtube.com/watch?v=ifc32HdhSic)
+[![duh demo](https://img.youtube.com/vi/t4b25vdJMdI/maxresdefault.jpg)](https://youtube.com/shorts/t4b25vdJMdI)
 
 Note. The demo uses `oto` for audio output.
 
