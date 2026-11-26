@@ -55,10 +55,8 @@ type channel struct {
 }
 
 func (c *channel) processSlots(gen uint32, withRhythm bool) {
-	fbk := c.fbk
-
-	c.slots[0].processInline(gen, fbk, withRhythm)
-	c.slots[1].processInline(gen, fbk, withRhythm)
+	c.slots[0].processInline(gen, withRhythm)
+	c.slots[1].processInline(gen, withRhythm)
 }
 
 func (c *channel) updateDelayed() {

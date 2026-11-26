@@ -181,7 +181,7 @@ func TestQuietSlotState(t *testing.T) {
 		s := &c.slots[0]
 		s.phout = 17
 		s.phrst = true
-		s.processInline(c.writeID, 0, false)
+		s.processInline(c.writeID, false)
 		if s.dormantID != c.writeID || s.phout != 17 || !s.phrst {
 			t.Fatalf("dormant slot changed state: %+v", s.phaseGen)
 		}
@@ -192,7 +192,7 @@ func TestQuietSlotState(t *testing.T) {
 		s := &c.slots[0]
 		s.egen, s.prout, s.fbmod = envGenAttack, 3, 5
 		s.phout, s.phrst = 17, true
-		s.processInline(c.writeID, 0, false)
+		s.processInline(c.writeID, false)
 		if s.egen != envGenRelease || s.prout != 0 || s.fbmod != 0 ||
 			s.phout != 0 || s.phrst || s.eout != 0x1ff {
 			t.Fatalf("quiet slot did not settle: env=%+v phase=%+v", s.envGen, s.phaseGen)
@@ -203,7 +203,7 @@ func TestQuietSlotState(t *testing.T) {
 		c.WriteReg(0x105, 1)
 		s := &c.slots[0]
 		s.phase, s.phinc, s.out = 512<<9, 512, 42
-		s.processInline(c.writeID, 0, false)
+		s.processInline(c.writeID, false)
 		if s.phase != 513<<9 || s.phout != 512 || s.out != -1 || s.prout != 42 {
 			t.Fatalf("quiet slot lost phase or output: phase=%+v out=%d prout=%d", s.phaseGen, s.out, s.prout)
 		}

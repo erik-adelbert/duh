@@ -16,10 +16,6 @@
 
 package opl3
 
-import (
-	"slices"
-)
-
 type fp123 = uint16 // 12.3 fixed-point representation
 
 type slot struct {
@@ -47,12 +43,12 @@ type slot struct {
 }
 
 func (s *slot) isRhythm(withRhythm bool) bool {
-	return withRhythm && slices.Contains([]uint8{13, 16, 17}, s.id)
+	return withRhythm && (s.id == 13 || s.id == 16 || s.id == 17)
 }
 
-func (s *slot) doProcess(fbk uint8, withRhythm bool) {
+func (s *slot) doProcess(withRhythm bool) {
 	if s.egen == envGenSustain && s.key != 0 && s.erates[envGenSustain] == 0 {
-		s.calcFeedBack(fbk)
+		s.calcFeedBack()
 		s.eout = s.erout + fp123(s.etks) + fp123(*s.trem)
 		s.phrst = false
 
@@ -72,21 +68,21 @@ func (s *slot) doProcess(fbk uint8, withRhythm bool) {
 		return
 	}
 
-	s.calcFeedBack(fbk)
+	s.calcFeedBack()
 	s.calcEnvelope()
 	s.genPhase(withRhythm)
 	s.genWaveform()
 }
 
-func (s *slot) processStandard(fbk uint8) {
-	s.doProcess(fbk, false)
+func (s *slot) processStandard() {
+	s.doProcess(false)
 }
 
-func (s *slot) processRhythm(fbk uint8) {
-	s.doProcess(fbk, true)
+func (s *slot) processRhythm() {
+	s.doProcess(true)
 }
 
-func (s *slot) processInline(writeID uint32, feedback uint8, withRhythm bool) {
+func (s *slot) processInline(writeID uint32, withRhythm bool) {
 
 	if s.dormantID == writeID {
 		return
@@ -94,7 +90,7 @@ func (s *slot) processInline(writeID uint32, feedback uint8, withRhythm bool) {
 
 	// A fully attenuated slot still advances its phase and can output -1.
 	if s.key == 0 && s.erout == 0x1ff && !s.isRhythm(withRhythm) {
-		if feedback == 0 && s.phinc == 0 && s.out == 0 && *s.mod.i16() == 0 &&
+		if s.fbk == 0 && s.phinc == 0 && s.out == 0 && *s.mod.i16() == 0 &&
 			s.etks == 0 && *s.trem == 0 && s.phase == 0 && s.rvib == 0 &&
 			s.rwf == 0 {
 			if s.egen == envGenRelease && s.prout == 0 {
@@ -120,7 +116,7 @@ func (s *slot) processInline(writeID uint32, feedback uint8, withRhythm bool) {
 			return
 		}
 
-		s.calcFeedBack(feedback)
+		s.calcFeedBack()
 		s.eout = s.erout + s.etks + fp123(*s.trem)
 		s.phrst = false
 		s.egen = envGenRelease
@@ -136,9 +132,9 @@ func (s *slot) processInline(writeID uint32, feedback uint8, withRhythm bool) {
 	}
 
 	if withRhythm {
-		s.processRhythm(feedback)
+		s.processRhythm()
 	} else {
-		s.processStandard(feedback)
+		s.processStandard()
 	}
 }
 
@@ -246,10 +242,10 @@ func (s *slot) updateEnvRate() {
 	}
 }
 
-func (s *slot) calcFeedBack(fbk uint8) {
+func (s *slot) calcFeedBack() {
 	s.fbmod = 0
 
-	if fbk != 0 {
+	if s.fbk != 0 {
 		s.fbmod = (s.prout + s.out) >> (9 - s.fbk)
 	}
 
