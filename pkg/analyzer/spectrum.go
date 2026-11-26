@@ -5,10 +5,8 @@
 package analyzer
 
 import (
-	"fmt"
 	"math"
 	"math/bits"
-	"os"
 	"sync"
 	"sync/atomic"
 
@@ -177,9 +175,6 @@ func (sp *Spectrum) Addf64(sample float64) {
 		_, err := sp.buf.window(sp.win)
 
 		if err != nil {
-			fmt.Printf("readWindow error: %v (avail: %d, needed: %d)\n",
-				err, sp.buf.available(), sp.TinyFFT.Size())
-			os.Exit(0)
 			return
 		}
 
