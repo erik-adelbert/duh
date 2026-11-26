@@ -109,83 +109,9 @@ func NewChipWithClock(sampleRate, clockHz int) (chip *Chip) {
 		(sr64 << FracBits) / (ck64 / cd64),
 	)
 
-	chip = new(Chip{
-		rateRatio: rateRatio,
-
-		zero16: new(int16),
-		zero8:  new(uint8),
-
-		tremShift: 4,
-		vibShift:  1,
-
-		noise: 1,
-
-		mixes: [2][]mixChannel{
-			make([]mixChannel, 0, channelCount),
-			make([]mixChannel, 0, channelCount),
-		},
-
-		mixDirty: true,
-	})
-
-	chip.writeBuf.write = chip.WriteReg
-
-	for i := range chip.slots {
-		chip.slots[i] = slot{
-			Chip: chip,
-
-			mod: slink{chip.zero16, nil},
-
-			egen: envGenRelease,
-
-			erout: 0x1ff,
-			eout:  0x1ff,
-
-			trem: chip.zero8,
-
-			id: uint8(i),
-		}
-	}
-
-	for i := range chip.chans {
-		ch := &chip.chans[i]
-		ch.id = uint8(i)
-
-		ch.kind = Chan2op
-
-		ch.cha = 0xffff
-		ch.chb = 0xffff
-		ch.chl = 0xffff
-		ch.chr = 0xffff
-
-		ch.out = [4]slink{
-			{chip.zero16, nil},
-			{chip.zero16, nil},
-			{chip.zero16, nil},
-			{chip.zero16, nil},
-		}
-
-		slotID := chanMapping[i]
-
-		ch.slots[0] = &chip.slots[slotID]
-		ch.slots[1] = &chip.slots[slotID+3]
-
-		chip.slots[slotID].channel = ch
-		chip.slots[slotID+3].channel = ch
-
-		switch {
-		case i%9 < 3:
-			ch.pair = &chip.chans[i+3]
-		case i%9 < 6:
-			ch.pair = &chip.chans[i-3]
-		}
-
-		ch.Chip = chip
-
-		ch.patchAlgorithm()
-	}
-
-	return
+	chip = &Chip{rateRatio: rateRatio}
+	chip.Reset()
+	return chip
 }
 
 func (c *Chip) SetChannelCallback(cb ChannelCallback) {
@@ -193,33 +119,22 @@ func (c *Chip) SetChannelCallback(cb ChannelCallback) {
 }
 
 func (c *Chip) Reset() {
-	c.timer = 0
-
-	c.vibPos = 0
-	c.vibShift = 1
-
-	c.trem = 0
-	c.tremPos = 0
-	c.tremShift = 4
-	c.tremDirty = true
-
-	c.rhythmMode = rhythmMode{}
-
-	c.noise = 1
-	c.noiseHH = 0
-	c.noiseSD = 0
-
-	c.sampleCount = 0
-
-	c.mixes = [2][]mixChannel{
-		make([]mixChannel, 0, channelCount),
-		make([]mixChannel, 0, channelCount),
+	rateRatio, channelCB := c.rateRatio, c.channelCB
+	*c = Chip{
+		rateRatio: rateRatio,
+		channelCB: channelCB,
+		zero8:     new(uint8),
+		zero16:    new(int16),
+		vibShift:  1,
+		tremShift: 4,
+		noise:     1,
+		mixDirty:  true,
+		mixes: [2][]mixChannel{
+			make([]mixChannel, 0, channelCount),
+			make([]mixChannel, 0, channelCount),
+		},
 	}
-
-	clear(c.samples[:])
-	clear(c.mixes[:])
-
-	c.writeBuf.clear()
+	c.writeBuf.write = c.WriteReg
 
 	for i := range c.slots {
 		c.slots[i] = slot{
@@ -279,12 +194,6 @@ func (c *Chip) Reset() {
 	}
 }
 
-// func (c *Chip) ResetWithClock(sampleRate, clockHz int) {
-// 	cb := c.channelCB
-// 	*c = *NewChipWithClock(sampleRate, clockHz)
-// 	c.channelCB = cb
-// }
-
 func (c *Chip) Resample4Ch(out []int16) {
 	const (
 		old = iota
@@ -317,6 +226,10 @@ func (c *Chip) Resample2Ch(out []int16) {
 }
 
 func (c *Chip) Stream4Ch(out0, out1 []int16, size int) {
+	if size < 2 || size%2 != 0 || len(out0) < size || len(out1) < size {
+		panic("invalid output buffer length")
+	}
+
 	var samples [4]int16
 
 	for i := 0; i < size; i += 2 {
@@ -328,6 +241,10 @@ func (c *Chip) Stream4Ch(out0, out1 []int16, size int) {
 }
 
 func (c *Chip) Stream2Ch(out []int16, size int) {
+	if size < 2 || size%2 != 0 || len(out) < size {
+		panic("invalid output buffer length")
+	}
+
 	var samples [2]int16
 
 	for i := 0; i < size; i += 2 {

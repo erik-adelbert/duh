@@ -85,6 +85,95 @@ func TestChipRenderingReference(t *testing.T) {
 	}
 }
 
+func TestChipResetMatchesFreshChip(t *testing.T) {
+	const sampleRate, clock = 44100, 12000000
+	reset := NewChipWithClock(sampleRate, clock)
+	fresh := NewChipWithClock(sampleRate, clock)
+	reset.WriteReg(0x105, 1)
+	reset.WriteReg(0x104, 0x3f)
+	reset.WriteReg(0x08, 0x40)
+	reset.WriteReg(0xbd, 0xff)
+	reset.WriteReg(0xc0, 0xff)
+	var frame [4]int16
+	for range 2000 {
+		reset.Resample4Ch(frame[:])
+	}
+	reset.QueueReg(0x105, 1)
+	reset.QueueReg(0xbd, 0xff)
+
+	var callbacks int
+	reset.SetChannelCallback(func(uint8, int, int32) { callbacks++ })
+	reset.Reset()
+	if reset.rateRatio != fresh.rateRatio || reset.mode != fresh.mode || reset.nts != fresh.nts ||
+		reset.envelopeTimer != fresh.envelopeTimer {
+		t.Fatal("reset did not preserve the rate or restore global state")
+	}
+	for _, c := range []*Chip{reset, fresh} {
+		c.WriteReg(0x20, 1)
+		c.WriteReg(0x23, 1)
+		c.WriteReg(0x40, 0)
+		c.WriteReg(0x43, 0)
+		c.WriteReg(0x60, 0xf0)
+		c.WriteReg(0x63, 0xf0)
+		c.WriteReg(0x80, 0x77)
+		c.WriteReg(0x83, 0x77)
+		c.QueueReg(0xa0, 0x98)
+		c.QueueReg(0xb0, 0x31)
+	}
+	var other [4]int16
+	var audible bool
+	for i := range 10000 {
+		reset.Resample4Ch(frame[:])
+		fresh.Resample4Ch(other[:])
+		if frame != other {
+			t.Fatalf("frame %d after reset = %v, fresh = %v", i, frame, other)
+		}
+		audible = audible || frame[0] != 0 || frame[1] != 0
+	}
+	if !audible || callbacks == 0 {
+		t.Fatalf("reset chip did not play or retain its callback: audible=%t callbacks=%d", audible, callbacks)
+	}
+}
+
+func TestFourOperatorSecondaryKeyWrites(t *testing.T) {
+	for _, bank := range []uint16{0, 0x100} {
+		t.Run(fmt.Sprintf("bank-%d", bank>>8), func(t *testing.T) {
+			c := NewChip(48000)
+			c.WriteReg(0x105, 1)
+			c.WriteReg(0x104, 1<<uint(bank>>8*3))
+			first, second := &c.chans[int(bank>>8)*9], &c.chans[int(bank>>8)*9+3]
+			checkKeys := func(ch *channel, want uint8) {
+				t.Helper()
+				for _, slot := range ch.slots {
+					if slot.key&KeyStd != want {
+						t.Fatalf("channel %d: key = %d, want %d", ch.id, slot.key&KeyStd, want)
+					}
+				}
+			}
+			c.WriteReg(bank|0xb3, 0x20)
+			checkKeys(first, 0)
+			checkKeys(second, 0)
+			c.WriteReg(bank|0xb0, 0x20)
+			checkKeys(first, KeyStd)
+			checkKeys(second, KeyStd)
+			c.WriteReg(bank|0xb3, 0)
+			checkKeys(first, KeyStd)
+			checkKeys(second, KeyStd)
+			c.WriteReg(bank|0xb0, 0)
+			checkKeys(first, 0)
+			checkKeys(second, 0)
+
+			// In legacy mode, paired channels respond to their own key writes.
+			c.WriteReg(0x105, 0)
+			c.WriteReg(bank|0xb3, 0x20)
+			checkKeys(first, 0)
+			checkKeys(second, KeyStd)
+			c.WriteReg(bank|0xb3, 0)
+			checkKeys(second, 0)
+		})
+	}
+}
+
 func TestQuietSlotState(t *testing.T) {
 	t.Run("dormant slot retains state", func(t *testing.T) {
 		c := NewChip(48000)

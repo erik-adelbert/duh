@@ -341,6 +341,9 @@ const (
 )
 
 func (c *channel) keyOn() {
+	if c.mode == OPL3Mode && c.kind == Chan4op2 {
+		return
+	}
 	c.slots[0].keyOn(KeyStd)
 	c.slots[1].keyOn(KeyStd)
 
@@ -351,6 +354,9 @@ func (c *channel) keyOn() {
 }
 
 func (c *channel) keyOff() {
+	if c.mode == OPL3Mode && c.kind == Chan4op2 {
+		return
+	}
 	c.slots[0].keyOff(KeyStd)
 	c.slots[1].keyOff(KeyStd)
 
