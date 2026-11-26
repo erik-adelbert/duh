@@ -506,13 +506,13 @@ func (c *Chip) advanceEffects() {
 	todo := c.tremDirty
 
 	if c.timer&0x3f == 0x3f {
-		c.trem = (c.trem + 1) % 210
+		c.tremPos = (c.trem + 1) % 210
 
 		todo = true
 	}
 
 	if todo {
-		if c.trem < 105 {
+		if c.tremPos < 105 {
 			c.trem = c.tremPos >> c.tremShift
 		} else {
 			c.trem = (210 - c.tremPos) >> c.tremShift
