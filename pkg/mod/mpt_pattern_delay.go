@@ -46,12 +46,21 @@ func validateITPatternDelays(patterns []PatternAsset, mptm, instrumentMode bool)
 
 			for track, cmd := range row {
 				compatible := cmd.EffectCmd == 0 || isMPTPatternDelay(cmd)
+				volumeCompatible := !cmd.HasVolume
+				noteEffectCompatible := (cmd.Note == 0 && cmd.Instrument == 0) || cmd.EffectCmd == 0 || isMPTPatternDelay(cmd)
 				if mptm {
 					compatible = mptDelayCompatibleEffect(cmd)
+				} else {
+					volumeCompatible = !cmd.HasVolume || cmd.Volume <= 64 || cmd.Volume >= 128 && cmd.Volume <= 192
+					if cmd.Note == 0 && cmd.Instrument == 0 && (cmd.EffectCmd == 0x0a || cmd.EffectCmd == 0x0f) {
+						compatible = true
+					}
+					if cmd.Note >= 1 && cmd.Note <= 120 && cmd.Instrument != 0 && cmd.EffectCmd == 0x12 {
+						compatible, noteEffectCompatible = true, true
+					}
 				}
 
-				if !itDelayedNoteSupported(cmd, mptm, instrumentMode) || cmd.HasVolume || !compatible ||
-					(cmd.Note != 0 || cmd.Instrument != 0) && cmd.EffectCmd != 0 && !isMPTPatternDelay(cmd) {
+				if !itDelayedNoteSupported(cmd, mptm, instrumentMode) || !volumeCompatible || !compatible || !noteEffectCompatible {
 					return fmt.Errorf("%s pattern %d row %d channel %d: pattern delay with other row commands is not supported", format, pi, ri, track+1)
 				}
 			}

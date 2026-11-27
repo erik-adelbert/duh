@@ -128,7 +128,7 @@ handles the command but specific profile and combination gates still apply.
 | S9E forward, S9F reverse | Not generally implemented | Rejected | S9F partial; S9E rejected |
 | SAx high offset | Partial; older ST3 files use stereo control instead | Partial | Partial |
 | SBx loop, SCx cut, SDx note delay | Partial | Partial | Partial |
-| SEx row delay | Partial | Partial: ordinary notes, instrument selections, and instrument-mode note-off without an instrument; no volume-column commands, other effects, or S00 memory on delay channels | Partial: all values, with the same interaction restrictions as S6x |
+| SEx row delay | Partial | Partial: ordinary notes, instrument selections, instrument-mode note-off without an instrument, direct volume/panning, Dxx and Axx without notes or instruments, and Oxx with an ordinary note and instrument; other effects, volume-column effects, and S00 memory on delay channels are rejected | Partial: all values, with the same interaction restrictions as S6x |
 | SFx macro selection | Not generally implemented | Partial, for supported cutoff and resonance macros | Partial, 1.26+; supported default and embedded filter macros only |
 
 ## IT and MPTM volume column
