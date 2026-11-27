@@ -245,7 +245,9 @@ volume, panning, pitch and low-pass filter envelopes, pitch-pan separation, rand
 variation, sample auto-vibrato, static instrument low-pass filters, new-note actions and
 duplicate-note checks (note, sample and instrument) with cut, off or fade, and
 instrument-only rows are supported;
-legacy ModPlug random auto-vibrato and random S3x–S5x waveforms,
+out-of-range mapped notes fall back to the original key as in OpenMPT, while
+out-of-range sample references are rejected.
+Legacy ModPlug random auto-vibrato and random S3x–S5x waveforms,
 other loop modes and other effects are rejected. Mixing, resampling, and tracker
 compatibility are not yet equivalent to OpenMPT. XM is not supported.
 IT and MPTM volume envelopes that reach a non-looping, nonzero endpoint start

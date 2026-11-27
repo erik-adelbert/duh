@@ -40,8 +40,11 @@ func parseITInstrument(h []byte, sampleCount int) (ITInstrument, error) {
 
 	for i := range 120 {
 		note, sample := h[64+i*2], h[65+i*2]
-		if int(sample) > sampleCount || sample != 0 && note >= 120 {
+		if int(sample) > sampleCount {
 			return inst, fmt.Errorf("invalid note mapping %d", i)
+		}
+		if note >= 120 {
+			note = uint8(i)
 		}
 		inst.Samples[i], inst.Notes[i] = sample, note
 	}
