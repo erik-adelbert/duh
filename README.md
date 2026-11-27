@@ -197,12 +197,12 @@ requires the external `midicat` program described above.
 
 `duh` includes ports and uses libraries and references from other projects:
 
-- pcm: plan9 [libpcm](https://git.9front.org/plan9front/plan9front/4ed03dff937d78f81be88b40cb4cb46372ba9344/sys/src/libpcm)
-- opl3: [Nuked-OPL3](https://github.com/nukeykt/Nuked-OPL3), [Nuked-OPL3-Fast](https://github.com/tgies/Nuked-OPL3-fast)
-- aac: [tphakala](https://github.com/tphakala/go-aac)
-- mp3: [go-mp3](https://github.com/hajimehoshi/go-mp3) + [shine-mp3](https://github.com/braheezy/shine-mp3)
-- midi: [libADLMIDI](https://github.com/Wohlstand/libADLMIDI), [adlMIDI](https://github.com/bisqwit/adlmidi), [DMXOPL](https://github.com/sneakernets/DMXOPL)
-- tracker: [OpenMPT](https://openmpt.org/)
+- pcm: plan9 [libpcm](https://git.9front.org/plan9front/plan9front/4ed03dff937d78f81be88b40cb4cb46372ba9344/sys/src/libpcm) (ported to Go)
+- opl3: [Nuked-OPL3](https://github.com/nukeykt/Nuked-OPL3), [Nuked-OPL3-Fast](https://github.com/tgies/Nuked-OPL3-fast) (ported to Go)
+- aac: [tphakala](https://github.com/tphakala/go-aac) (integrated)
+- mp3: [go-mp3](https://github.com/hajimehoshi/go-mp3) + [shine-mp3](https://github.com/braheezy/shine-mp3) (integrated)
+- midi: [libADLMIDI](https://github.com/Wohlstand/libADLMIDI), [adlMIDI](https://github.com/bisqwit/adlmidi), [DMXOPL](https://github.com/sneakernets/DMXOPL) (ported to Go)
+- tracker: [OpenMPT](https://openmpt.org/) (ported to Go - hybrid curated AI/automated guidance in code/reference testing)
 
 The AAC and MP3 packages use external Go modules; see [go.mod](go.mod).
 
