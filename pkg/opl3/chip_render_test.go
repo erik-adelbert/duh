@@ -163,13 +163,91 @@ func TestFourOperatorSecondaryKeyWrites(t *testing.T) {
 			checkKeys(first, 0)
 			checkKeys(second, 0)
 
-			// In legacy mode, paired channels respond to their own key writes.
+			// Clearing NEW does not disable four-operator pairing.
 			c.WriteReg(0x105, 0)
+			c.WriteReg(bank|0xb3, 0x20)
+			checkKeys(first, 0)
+			checkKeys(second, 0)
+			c.WriteReg(bank|0xb0, 0x20)
+			checkKeys(first, KeyStd)
+			checkKeys(second, KeyStd)
+			c.WriteReg(bank|0xb3, 0)
+			checkKeys(first, KeyStd)
+			checkKeys(second, KeyStd)
+			c.WriteReg(bank|0xb0, 0)
+			checkKeys(first, 0)
+			checkKeys(second, 0)
+			c.WriteReg(0x104, 0)
 			c.WriteReg(bank|0xb3, 0x20)
 			checkKeys(first, 0)
 			checkKeys(second, KeyStd)
 			c.WriteReg(bank|0xb3, 0)
 			checkKeys(second, 0)
+		})
+	}
+}
+
+func TestFourOperatorFrequencyLatching(t *testing.T) {
+	for scenario := range 12 {
+		pair, mode := scenario%6, uint8(scenario/6)
+		t.Run(fmt.Sprintf("pair-%d/mode-%d", pair, mode), func(t *testing.T) {
+			c := NewChip(48000)
+			c.WriteReg(0x105, mode)
+			cid, bank := pair, uint16(0)
+			if pair >= 3 {
+				cid += 6
+				bank = 0x100
+			}
+			reg := bank | uint16(pair%3)
+			first, second := &c.chans[cid], &c.chans[cid+3]
+			for _, op := range []uint16{0x20, 0x23, 0x28, 0x2b} {
+				c.WriteReg(bank|(op+uint16(pair%3)), 1)
+			}
+			check := func(ch *channel, frequency uint16, block uint8) {
+				t.Helper()
+				if ch.fic10 != frequency || ch.blk != block {
+					t.Fatalf("channel %d: frequency=%x block=%d, want %x/%d", ch.id, ch.fic10, ch.blk, frequency, block)
+				}
+				want := NewChip(48000)
+				want.WriteReg(0x20, 1)
+				want.WriteReg(0x23, 1)
+				want.WriteReg(0xa0, uint8(frequency))
+				want.WriteReg(0xb0, uint8(frequency>>8)|block<<2)
+				ref := &want.chans[0]
+				for i, s := range ch.slots {
+					if ch.ksv != ref.ksv || s.phinc != ref.slots[i].phinc || s.eksl != ref.slots[i].eksl {
+						t.Fatalf("channel %d slot %d: frequency-derived state not updated", ch.id, i)
+					}
+				}
+			}
+			c.WriteReg(reg|0xa0, 0x98)
+			c.WriteReg(reg|0xb0, 0x11)
+			c.WriteReg((reg+3)|0xa0, 0x40)
+			c.WriteReg((reg+3)|0xb0, 0x0a)
+			c.WriteReg(0x104, 1<<pair)
+			check(first, 0x198, 4)
+			check(second, 0x198, 4)
+			c.WriteReg(reg|0xc0, 1)
+			c.WriteReg((reg+3)|0xc0, 1)
+			if first.alg != 8 || second.alg != 7 || first.nout != 0 || second.nout != 3 {
+				t.Fatal("four-operator algorithm not applied")
+			}
+			c.WriteReg((reg+3)|0xa0, 0x75)
+			c.WriteReg((reg+3)|0xb0, 0x07)
+			check(second, 0x198, 4)
+			c.WriteReg(reg|0xa0, 0x50)
+			check(second, 0x150, 4)
+			c.WriteReg(reg|0xb0, 0x0e)
+			check(second, 0x250, 3)
+			c.WriteReg(0x104, 0)
+			check(first, 0x250, 3)
+			check(second, 0x375, 1)
+			c.WriteReg((reg+3)|0xa0, 0x20)
+			check(second, 0x320, 1)
+			c.WriteReg(0x104, 1<<pair)
+			check(second, 0x250, 3)
+			c.WriteReg(0x104, 0)
+			check(second, 0x320, 1)
 		})
 	}
 }

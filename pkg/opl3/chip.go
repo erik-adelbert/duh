@@ -491,11 +491,13 @@ func (c *Chip) set4op(bitmask uint8) {
 			c.chans[cid+0].kind = Chan4op
 			c.chans[cid+3].kind = Chan4op2
 
+			c.chans[cid+0].sync4opFrequency()
 			c.chans[cid+0].updateAlgorithm()
 		} else {
 			c.chans[cid+0].kind = Chan2op
 			c.chans[cid+3].kind = Chan2op
 
+			c.chans[cid+3].restoreFrequency()
 			c.chans[cid+0].updateAlgorithm()
 			c.chans[cid+3].updateAlgorithm()
 		}

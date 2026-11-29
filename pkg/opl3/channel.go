@@ -52,6 +52,14 @@ type channel struct {
 	cha, chb uint16
 	chc, chd uint16
 	chl, chr uint16 // soft-panning gains, 0xffff when unused
+
+	// fic10Reg uint16
+	// blkReg   uint8
+
+	reg struct {
+		fic10 uint16
+		blk   uint8
+	}
 }
 
 func (c *channel) processSlots(gen uint32, withRhythm bool) {
@@ -214,7 +222,7 @@ func (c *channel) patchAlgorithm() {
 func (c *channel) updateAlgorithm() {
 	c.alg = c.con
 
-	if c.mode == OPL3Mode && c.kind == Chan4op {
+	if c.kind == Chan4op {
 		c.alg = 8
 
 		c.pair.alg = 4 | (c.con << 1) | c.pair.con
@@ -223,7 +231,7 @@ func (c *channel) updateAlgorithm() {
 		return
 	}
 
-	if c.mode == OPL3Mode && c.kind == Chan4op2 {
+	if c.kind == Chan4op2 {
 		c.alg = 4 | (c.pair.con << 1) | c.con
 		c.pair.alg = 8
 	}
@@ -231,13 +239,7 @@ func (c *channel) updateAlgorithm() {
 	c.patchAlgorithm()
 }
 
-func (c *channel) writeA0(data uint8) {
-	if c.mode == OPL3Mode && c.kind == Chan4op2 {
-		return
-	}
-
-	c.fic10 = (c.fic10 & 0x300) | uint16(data)
-
+func (c *channel) updateFrequency() {
 	c.ksv = uint8(
 		(uint16(c.blk) << 1) | ((c.fic10 >> (9 - c.nts)) & 1),
 	)
@@ -250,55 +252,40 @@ func (c *channel) writeA0(data uint8) {
 
 	c.slots[0].updatePhase()
 	c.slots[1].updatePhase()
+}
 
-	if c.mode == OPL3Mode && c.kind == Chan4op {
-		c.pair.fic10 = c.fic10
-		c.pair.ksv = c.ksv
+func (c *channel) restoreFrequency() {
+	c.fic10, c.blk = c.reg.fic10, c.reg.blk
+	c.updateFrequency()
+}
 
-		c.pair.slots[0].updateKSL()
-		c.pair.slots[1].updateKSL()
+func (c *channel) sync4opFrequency() {
+	c.pair.fic10, c.pair.blk = c.fic10, c.blk
+	c.pair.updateFrequency()
+}
 
-		c.pair.slots[0].updateEnvRate()
-		c.pair.slots[1].updateEnvRate()
+func (c *channel) writeA0(data uint8) {
+	c.reg.fic10 = (c.reg.fic10 & 0x300) | uint16(data)
+	if c.kind == Chan4op2 {
+		return
+	}
 
-		c.pair.slots[0].updatePhase()
-		c.pair.slots[1].updatePhase()
+	c.restoreFrequency()
+	if c.kind == Chan4op {
+		c.sync4opFrequency()
 	}
 }
 
 func (c *channel) writeB0(data uint8) {
-	if c.mode == OPL3Mode && c.kind == Chan4op2 {
+	c.reg.fic10 = (c.reg.fic10 & 0xff) | (uint16(data&3) << 8)
+	c.reg.blk = (data >> 2) & 7
+	if c.kind == Chan4op2 {
 		return
 	}
 
-	c.fic10 = (c.fic10 & 0xff) | (uint16(data&3) << 8)
-	c.blk = (data >> 2) & 7
-	c.ksv = uint8(
-		uint16(c.blk<<1) | ((c.fic10 >> (9 - c.nts)) & 1),
-	)
-
-	c.slots[0].updateKSL()
-	c.slots[1].updateKSL()
-
-	c.slots[0].updateEnvRate()
-	c.slots[1].updateEnvRate()
-
-	c.slots[0].updatePhase()
-	c.slots[1].updatePhase()
-
-	if c.mode == OPL3Mode && c.kind == Chan4op {
-		c.pair.fic10 = c.fic10
-		c.pair.blk = c.blk
-		c.pair.ksv = c.ksv
-
-		c.pair.slots[0].updateKSL()
-		c.pair.slots[1].updateKSL()
-
-		c.pair.slots[0].updateEnvRate()
-		c.pair.slots[1].updateEnvRate()
-
-		c.pair.slots[0].updatePhase()
-		c.pair.slots[1].updatePhase()
+	c.restoreFrequency()
+	if c.kind == Chan4op {
+		c.sync4opFrequency()
 	}
 }
 
@@ -339,26 +326,26 @@ const (
 )
 
 func (c *channel) keyOn() {
-	if c.mode == OPL3Mode && c.kind == Chan4op2 {
+	if c.kind == Chan4op2 {
 		return
 	}
 	c.slots[0].keyOn(KeyStd)
 	c.slots[1].keyOn(KeyStd)
 
-	if c.mode == OPL3Mode && c.kind == Chan4op {
+	if c.kind == Chan4op {
 		c.pair.slots[0].keyOn(KeyStd)
 		c.pair.slots[1].keyOn(KeyStd)
 	}
 }
 
 func (c *channel) keyOff() {
-	if c.mode == OPL3Mode && c.kind == Chan4op2 {
+	if c.kind == Chan4op2 {
 		return
 	}
 	c.slots[0].keyOff(KeyStd)
 	c.slots[1].keyOff(KeyStd)
 
-	if c.mode == OPL3Mode && c.kind == Chan4op {
+	if c.kind == Chan4op {
 		c.pair.slots[0].keyOff(KeyStd)
 		c.pair.slots[1].keyOff(KeyStd)
 	}
