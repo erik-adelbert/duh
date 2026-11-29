@@ -199,6 +199,8 @@ func play(oto *backend.OtoBackend, in io.Reader, a args) (err error) {
 
 	sb.Grow(FrameSz)
 
+	var tbuf [15]byte
+
 	// Event loop
 	for player.IsPlaying() {
 		select {
@@ -217,7 +219,7 @@ func play(oto *backend.OtoBackend, in io.Reader, a args) (err error) {
 
 			elapsed := time.Since(started)
 
-			fmt.Fprintf(&sb, "%s%s / %s\n", pads, tui.TimerString(elapsed), a.dt)
+			fmt.Fprintf(&sb, "%s%s / %s\n", pads, tui.AppendTimer(tbuf[:0], elapsed), a.dt)
 
 			if a.spectro {
 				sp.FRender(&sb, pads)

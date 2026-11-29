@@ -233,6 +233,16 @@ func play(oto *backend.OtoBackend, in *vgm.Decoder, a args) (err error) {
 
 	sb.Grow(FrameSz)
 
+	var (
+		tbuf [15]byte
+		loop = func() string {
+			if a.nloop >= 0 {
+				return tui.Green(fmt.Sprintf("x%d", max(a.nloop, 1)))
+			}
+			return tui.Red(" ∞")
+		}
+	)
+
 	// Event loop
 	for player.IsPlaying() {
 		select {
@@ -265,13 +275,10 @@ func play(oto *backend.OtoBackend, in *vgm.Decoder, a args) (err error) {
 
 			elapsed := time.Since(started)
 
-			fmt.Fprintf(&sb, "%s%s / %s", pads, tui.TimerString(elapsed), duration)
+			fmt.Fprintf(&sb, "%s%s / %s", pads, tui.AppendTimer(tbuf[:0], elapsed), duration)
 
-			if a.nloop >= 0 {
-				fmt.Fprintf(&sb, tui.Green("x%d\n\n"), max(a.nloop, 1))
-			} else {
-				sb.WriteString(tui.Red(" ∞\n\n"))
-			}
+			sb.WriteString(loop())
+			sb.WriteString("\n\n")
 
 			if a.regs {
 				OPL3Regs.Render(&sb, pads)
