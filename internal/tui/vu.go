@@ -37,6 +37,22 @@ func (v *VuBar) Tick(now time.Time) {
 	v.Publish()
 }
 
+var vuClip = func() string {
+	if NO_COLOR {
+		return Clip
+	}
+
+	return RedClip
+}()
+
+var vuNoClip = func() string {
+	if NO_COLOR {
+		return InvClip
+	}
+
+	return InvGreyClip
+}()
+
 func (v *VuBar) Frender(sb *strings.Builder, w int) {
 	const (
 		ε       = 1e-9
@@ -96,18 +112,10 @@ func (v *VuBar) Frender(sb *strings.Builder, w int) {
 		}
 	}
 
-	clip := RedClip
-	noclip := InvGreyClip
-
-	if NO_COLOR {
-		clip = Clip
-		noclip = InvClip
-	}
-
 	if int(peaki) == w-1 {
-		sb.WriteString(clip)
+		sb.WriteString(vuClip)
 	} else {
-		sb.WriteString(noclip)
+		sb.WriteString(vuNoClip)
 	}
 }
 
@@ -116,13 +124,13 @@ func smooth(current, target, seconds, tau float64) float64 {
 	return current + (target-current)*a
 }
 
-var redPeak = Red("│")
-
-func init() {
+var redPeak = func() string {
 	if NO_COLOR {
-		redPeak = "│"
+		return "│"
 	}
-}
+
+	return Red("│")
+}()
 
 var blocks = [...]string{
 	"▏",

@@ -83,11 +83,13 @@ func Bold(s string) string {
 type Colorizer func(string) string
 
 func mkColorizer(color string) Colorizer {
-	return func(s string) string {
-		if NO_COLOR {
+	if NO_COLOR {
+		return func(s string) string {
 			return s
 		}
+	}
 
+	return func(s string) string {
 		return color + s + ANSIReset
 	}
 }

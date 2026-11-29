@@ -12,9 +12,17 @@ import (
 	"testing"
 )
 
+func setSpectroTestColors(t *testing.T, noColor bool) {
+	t.Helper()
+	oldNoColor, oldRed, oldYellow, oldGreen, oldCyan := NO_COLOR, Red, Yellow, Green, Cyan
+	t.Cleanup(func() {
+		NO_COLOR, Red, Yellow, Green, Cyan = oldNoColor, oldRed, oldYellow, oldGreen, oldCyan
+	})
+	NO_COLOR = noColor
+	Red, Yellow, Green, Cyan = mkColorizer(ANSIRed), mkColorizer(ANSIYellow), mkColorizer(ANSIGreen), mkColorizer(ANSICyan)
+}
+
 func TestSpectroRenderReference(t *testing.T) {
-	old := NO_COLOR
-	t.Cleanup(func() { NO_COLOR = old })
 	for _, tt := range []struct {
 		name    string
 		bands   int
@@ -29,7 +37,7 @@ func TestSpectroRenderReference(t *testing.T) {
 		{"many-bands", 96, false, false, "4444b9de6ff4c8da38392213ec7e59535e055bf5f433c5feee39f5a366f16e1b"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
-			NO_COLOR = tt.noColor
+			setSpectroTestColors(t, tt.noColor)
 			sp, err := NewSpectro(48000, 50, 20000, tt.bands, tt.emoji)
 			if err != nil {
 				t.Fatal(err)
@@ -85,15 +93,17 @@ func TestSpectroColorChanges(t *testing.T) {
 		t.Fatal("updated color was not rendered")
 	}
 	NO_COLOR = true
+	if got := sp.Render(""); !strings.Contains(got, "updated-red") {
+		t.Fatal("existing colorizer changed after NO_COLOR was set")
+	}
+	Red = mkColorizer("updated-red")
 	if got := sp.Render(""); strings.Contains(got, "updated-red") {
-		t.Fatal("color remained enabled")
+		t.Fatal("new colorizer ignored NO_COLOR")
 	}
 }
 
 func TestSpectroRenderAllocations(t *testing.T) {
-	old := NO_COLOR
-	NO_COLOR = false
-	t.Cleanup(func() { NO_COLOR = old })
+	setSpectroTestColors(t, false)
 	sp, err := NewSpectro(48000, 50, 20000, 64, false)
 	if err != nil {
 		t.Fatal(err)
