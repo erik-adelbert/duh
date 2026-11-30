@@ -223,4 +223,4 @@ provenance. Other dependencies may have their own license requirements.
 
 $10/month Copilot writes a lot of the comments and even some tests, proofreads, generates skeletons for social files, gives me on-demand links about the state of the art or consensus on programming questions, and helps with C deobfuscation. That's pretty much it. Otherwise, `duh` is minimalist, hand-typed and carefully curated — you should be able to tell.
 
-$29/month Copilot heavily assisted me with the tracker. More on this later.
+$29/month Copilot heavily assisted me with the tracker. [More on this](https://erik-adelbert.github.io/duh/2026/11/30/co-authored-tracker/) ~~later~~.
